@@ -1,0 +1,60 @@
+name: C1 Security Effectiveness Test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  security-test:
+    runs-on: ubuntu-latest
+
+    steps:
+
+      # CHECKOUT
+      - name: Checkout Repository
+        uses: actions/checkout@v6
+
+      # SETUP PYTHON
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # INSTALL DEPENDENCIES
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      # SONARQUBE SECURITY SCAN
+      - name: SonarQube Security Scan
+        uses: SonarSource/sonarqube-scan-action@v6
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        with:
+          args: >
+            -Dsonar.organization=yadavatul252948
+            -Dsonar.projectKey=yadavatul252948_secure-cicd-flask
+
+      # RECORD SECURITY EFFECTIVENESS RESULT
+      - name: Record C1 Security Effectiveness
+        run: |
+          cat > c1_security_effectiveness.json <<'EOF'
+          {
+            "configuration": "C1",
+            "security_control": "SonarQube SAST",
+            "security_issues_introduced": 1,
+            "status": "SCAN_COMPLETED"
+          }
+          EOF
+
+          cat c1_security_effectiveness.json
+
+      # SAVE RESULT
+      - name: Save C1 Security Effectiveness
+        uses: actions/upload-artifact@v4
+        with:
+          name: C1-Security-Effectiveness
+          path: c1_security_effectiveness.json
