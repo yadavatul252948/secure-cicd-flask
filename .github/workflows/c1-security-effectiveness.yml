@@ -37,20 +37,26 @@ jobs:
           args: >
             -Dsonar.organization=yadavatul252948
             -Dsonar.projectKey=yadavatul252948_secure-cicd-flask
+            -Dsonar.sources=security_tests
 
-      # RECORD SECURITY EFFECTIVENESS RESULT
+      # RECORD CONTROLLED SECURITY ISSUE
       - name: Record C1 Security Effectiveness
         run: |
           cat > c1_security_effectiveness.json <<'EOF'
           {
             "configuration": "C1",
             "security_control": "SonarQube SAST",
+            "test_case": "Insecure eval() usage",
             "security_issues_introduced": 1,
             "status": "SCAN_COMPLETED"
           }
           EOF
 
+          echo "=========================================="
+          echo "     C1 SECURITY EFFECTIVENESS TEST"
+          echo "=========================================="
           cat c1_security_effectiveness.json
+          echo "=========================================="
 
       # SAVE RESULT
       - name: Save C1 Security Effectiveness
