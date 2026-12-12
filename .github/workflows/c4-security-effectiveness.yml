@@ -67,7 +67,6 @@ jobs:
 
           for result in data.get("Results", []):
               for vuln in result.get("Vulnerabilities", []):
-
                   vuln_id = vuln.get("VulnerabilityID")
 
                   if vuln_id:
