@@ -1,0 +1,3 @@
+C2 Gitleaks Security Effectiveness Test
+
+TEST_SECRET=ghp_1234567890abcdefghijklmnopqrstuvwxyz123456
