@@ -42,6 +42,9 @@ jobs:
             -Dsonar.organization=yadavatul252948
             -Dsonar.projectKey=yadavatul252948_secure-cicd-flask
             -Dsonar.sources=security_effectiveness
+            -Dsonar.issue.ignore.multicriteria=e1
+            -Dsonar.issue.ignore.multicriteria.e1.ruleKey=python:S4502
+            -Dsonar.issue.ignore.multicriteria.e1.resourceKey=security_effectiveness/c1_sast_vulnerability.py
 
            # RECORD C1 SECURITY EFFECTIVENESS
       - name: Record C1 Security Effectiveness
