@@ -60,19 +60,27 @@ jobs:
           DETECTED=$(python - <<'PY'
           import json
 
+          CONTROLLED_IDS = {
+              "PYSEC-2019-179",
+              "PYSEC-2018-66",
+              "PYSEC-2023-62",
+              "PYSEC-2026-2151"
+          }
+
           with open("c4_trivy_results.json") as f:
               data = json.load(f)
 
-          unique_ids = set()
+          detected_ids = set()
 
           for result in data.get("Results", []):
               for vuln in result.get("Vulnerabilities", []):
+
                   vuln_id = vuln.get("VulnerabilityID")
 
-                  if vuln_id:
-                      unique_ids.add(vuln_id)
+                  if vuln_id in CONTROLLED_IDS:
+                      detected_ids.add(vuln_id)
 
-          print(len(unique_ids))
+          print(len(detected_ids))
           PY
           )
 
