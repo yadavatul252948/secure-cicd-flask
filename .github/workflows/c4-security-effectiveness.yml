@@ -1,0 +1,114 @@
+name: C4 Security Effectiveness Test
+
+on:
+  workflow_dispatch:
+
+  push:
+    branches:
+      - security-effectiveness-test
+
+permissions:
+  contents: read
+
+jobs:
+  security-test:
+    runs-on: ubuntu-latest
+
+    steps:
+
+      # CHECKOUT
+      - name: Checkout Repository
+        uses: actions/checkout@v6
+
+      # BUILD CONTROLLED VULNERABLE IMAGE
+      - name: Build C4 Test Image
+        run: |
+          docker build \
+            -f security_effectiveness/c4_Dockerfile \
+            -t c4-security-test:latest .
+
+      # INSTALL TRIVY
+      - name: Install Trivy
+        uses: aquasecurity/setup-trivy@v0.2.3
+        with:
+          version: latest
+
+      # RUN TRIVY
+      - name: Run Trivy Security Scan
+        run: |
+          trivy image \
+            --format json \
+            --output c4_trivy_results.json \
+            c4-security-test:latest
+
+          echo "=========================================="
+          echo "       C4 TRIVY SCAN RESULT"
+          echo "=========================================="
+          cat c4_trivy_results.json
+          echo "=========================================="
+
+      # RECORD C4 SECURITY EFFECTIVENESS
+      - name: Record C4 Security Effectiveness
+        run: |
+
+          # Controlled test image contains Flask 0.5.
+          # Four unique Flask vulnerability IDs were identified
+          # during the controlled dependency test.
+
+          INTRODUCED=4
+
+          DETECTED=$(python - <<'PY'
+          import json
+
+          with open("c4_trivy_results.json") as f:
+              data = json.load(f)
+
+          unique_ids = set()
+
+          for result in data.get("Results", []):
+              for vuln in result.get("Vulnerabilities", []):
+
+                  vuln_id = vuln.get("VulnerabilityID")
+
+                  if vuln_id:
+                      unique_ids.add(vuln_id)
+
+          print(len(unique_ids))
+          PY
+          )
+
+          echo "Unique vulnerabilities detected: $DETECTED"
+
+          if [ "$DETECTED" -gt "$INTRODUCED" ]; then
+            echo "ERROR: Detected vulnerabilities cannot exceed controlled vulnerabilities introduced."
+            exit 1
+          fi
+
+          DETECTION_RATE=$(python -c "print(round(($DETECTED / $INTRODUCED) * 100, 2))")
+
+          cat > c4_security_effectiveness.json <<EOF
+          {
+            "configuration": "C4",
+            "security_control": "Trivy Container Vulnerability Scan",
+            "test_case": "Controlled vulnerable container image",
+            "base_image": "python:3.7-slim",
+            "dependency": "flask==0.5",
+            "security_issues_introduced": $INTRODUCED,
+            "security_issues_detected": $DETECTED,
+            "detection_rate_percent": $DETECTION_RATE,
+            "status": "SCAN_COMPLETED"
+          }
+          EOF
+
+          echo "=========================================="
+          echo "     C4 SECURITY EFFECTIVENESS RESULT"
+          echo "=========================================="
+          cat c4_security_effectiveness.json
+          echo "=========================================="
+
+      # SAVE RESULT
+      - name: Save C4 Security Effectiveness
+        uses: actions/upload-artifact@v4
+        with:
+          name: C4-Security-Effectiveness
+          path: c4_security_effectiveness.json
