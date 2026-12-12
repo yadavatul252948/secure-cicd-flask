@@ -61,10 +61,10 @@ jobs:
           import json
 
           CONTROLLED_IDS = {
-              "PYSEC-2019-179",
-              "PYSEC-2018-66",
-              "PYSEC-2023-62",
-              "PYSEC-2026-2151"
+              "CVE-2019-1010083",
+              "CVE-2018-1000656",
+              "CVE-2023-30861",
+              "CVE-2026-27205"
           }
 
           with open("c4_trivy_results.json") as f:
