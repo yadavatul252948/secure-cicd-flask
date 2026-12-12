@@ -44,23 +44,54 @@ jobs:
             -Dsonar.sources=security_effectiveness
 
       # RECORD CONTROLLED SECURITY ISSUE
-      - name: Record C1 Security Effectiveness
-        run: |
-          cat > c1_security_effectiveness.json <<'EOF'
-          {
-            "configuration": "C1",
-            "security_control": "SonarQube SAST",
-            "test_case": "Insecure eval() usage",
-            "security_issues_introduced": 1,
-            "status": "SCAN_COMPLETED"
-          }
-          EOF
+       # RECORD C1 SECURITY EFFECTIVENESS
+- name: Record C1 Security Effectiveness
+  env:
+    SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+  run: |
+    PROJECT_KEY="yadavatul252948_secure-cicd-flask"
+    BRANCH="security-effectiveness-test"
 
-          echo "=========================================="
-          echo "     C1 SECURITY EFFECTIVENESS TEST"
-          echo "=========================================="
-          cat c1_security_effectiveness.json
-          echo "=========================================="
+    echo "Waiting briefly for SonarCloud to process the analysis..."
+    sleep 10
+
+    echo "Querying SonarCloud for detected vulnerabilities..."
+
+    RESPONSE=$(curl -s \
+      -u "${SONAR_TOKEN}:" \
+      "https://sonarcloud.io/api/issues/search?componentKeys=${PROJECT_KEY}&branch=${BRANCH}&types=VULNERABILITY&resolved=false")
+
+    echo "SonarCloud response:"
+    echo "$RESPONSE"
+
+    DETECTED=$(echo "$RESPONSE" | python -c "import sys,json; print(json.load(sys.stdin).get('total',0))")
+
+    INTRODUCED=1
+
+    if [ "$DETECTED" -gt "$INTRODUCED" ]; then
+      echo "ERROR: Detected issues cannot exceed controlled issues introduced."
+      exit 1
+    fi
+
+    DETECTION_RATE=$(python -c "print(round(($DETECTED / $INTRODUCED) * 100, 2))")
+
+    cat > c1_security_effectiveness.json <<EOF
+    {
+      "configuration": "C1",
+      "security_control": "SonarQube SAST",
+      "test_case": "Command Injection via URL query parameter",
+      "security_issues_introduced": $INTRODUCED,
+      "security_issues_detected": $DETECTED,
+      "detection_rate_percent": $DETECTION_RATE,
+      "status": "SCAN_COMPLETED"
+    }
+    EOF
+
+    echo "=========================================="
+    echo "     C1 SECURITY EFFECTIVENESS RESULT"
+    echo "=========================================="
+    cat c1_security_effectiveness.json
+    echo "=========================================="
 
       # SAVE RESULT
       - name: Save C1 Security Effectiveness
