@@ -1,12 +1,6 @@
-import subprocess
-
-
 def security_effectiveness_test(user_input):
-    result = subprocess.run(
-        user_input,
-        shell=True,
-        capture_output=True,
-        text=True
-    )
+    # Controlled security test case:
+    # intentionally unsafe use of eval() for SAST detection testing.
+    result = eval(user_input)
 
-    return result.stdout
+    return result
